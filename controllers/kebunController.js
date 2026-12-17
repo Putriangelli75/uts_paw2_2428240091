@@ -7,5 +7,5 @@ exports.create = async (req, res) => {
 };
 
 exports.getAll = async (req, res) => {
-  res.json((await Kebun.find()).toSorted({kode: 1}));
+  res.json(await Kebun.find().sort({ kode: 1 }));
 };
