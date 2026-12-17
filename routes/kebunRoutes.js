@@ -1,10 +1,10 @@
 const express = require('express');
 const router = express.Router();
 const kebunController = require('../controllers/kebunController');
-const cekApiKey = require('../middlewares/cekApiKey');
+const authenticateToken = require('../middlewares/authenticateToken')();
 
 router.get('/', kebunController.getAll);
 // router.get('/:id', kebunController.getById);
-router.post('/', cekApiKey, kebunController.create);
+router.post('/', authenticateToken, kebunController.create);
 
 module.exports = router;
