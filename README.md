@@ -54,9 +54,16 @@ Contoh:
 ```env
 PORT=3000
 DB_URI=mongodb://127.0.0.1:27017/paw2uts
+JWT_SECRET=isi-dengan-secret-acak-minimal-32-byte
+CORS_ORIGIN=http://localhost:5173
 ```
 
-Sesuaikan nama variabel dengan konfigurasi yang digunakan pada project.
+Gunakan secret acak minimal 32 byte dan jangan commit file `.env`. Contoh untuk
+membuat secret:
+
+```bash
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+```
 
 ### E. Menjalankan Server
 Jalankan perintah:
@@ -81,3 +88,12 @@ Buka aplikasi Postman, kemudian lakukan pengujian endpoint berikut:
 - `GET /bibit/:id` untuk menampilkan detail bibit berdasarkan ID.
 
 Pastikan MongoDB sudah berjalan sebelum melakukan pengujian API.
+
+## 4. Autentikasi
+
+- `POST /auth/register` dengan `{ "name": "...", "email": "...", "password": "..." }`
+  mendaftarkan user dan mengembalikan JWT.
+- `POST /auth/login` dengan `{ "email": "...", "password": "..." }` mengembalikan JWT.
+- `GET /auth/me` membutuhkan header `Authorization: Bearer <token>`.
+- Operasi tulis `/bibit` dan `/kebun` juga membutuhkan header tersebut; endpoint baca tetap publik.
+- Password disimpan sebagai hash scrypt, bukan teks biasa. Token berlaku selama satu jam.
