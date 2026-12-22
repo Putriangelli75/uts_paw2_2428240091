@@ -160,6 +160,8 @@ th:first-child, td:first-child { padding-left: 21px; }
 .garden-art-leaf { position: absolute; z-index: 1; bottom: 10px; left: 24%; color: #58835b; font: 45px/1 serif; }
 .leaf-b { bottom: 6px; left: 53%; color: #729661; font-size: 55px; transform: rotate(16deg); }
 .garden-card-copy { padding: 13px 14px 15px; }
+.garden-card-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.garden-card-heading .icon-button { width: 29px; height: 29px; }
 .garden-card-copy h3 { margin: 9px 0 4px; color: #3f4e42; font: 700 13px/1.3 'Manrope', sans-serif; }
 .garden-card-copy p { margin: 0; color: #9aa39b; font-size: 9px; }
 
