@@ -18,8 +18,8 @@ verified with `GET /auth/me` at startup, and sent as a Bearer token on
 protected requests. Use the profile menu to end the session.
 
 The UI follows the available API: bibit supports list, create, update and
-delete; kebun supports list and create only. No edit/delete controls are shown
-for kebun because the backend does not expose those operations.
+delete; kebun supports list, create and update. Editing a kebun uses the
+authenticated `PUT /kebun/:id` endpoint.
 
 ## Checks
 

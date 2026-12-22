@@ -508,23 +508,38 @@ function BibitPage({ bibit, kebun, loading, error, page, setPage, onRetry, onCre
   )
 }
 
-function GardenForm({ busy, onClose, onSubmit }) {
-  const [form, setForm] = useState({ kode: '', nama: '' })
-  const update = (event) => setForm((current) => ({ ...current, [event.target.name]: event.target.value }))
+function GardenForm({ item, busy, error, onClose, onSubmit }) {
+  const [form, setForm] = useState(() => ({ kode: item?.kode || '', nama: item?.nama || '' }))
+  const [validationError, setValidationError] = useState('')
+  const update = (event) => {
+    setForm((current) => ({ ...current, [event.target.name]: event.target.value }))
+    setValidationError('')
+  }
+  const submit = (event) => {
+    event.preventDefault()
+    const payload = { kode: form.kode.trim(), nama: form.nama.trim() }
+    if (!payload.kode || !payload.nama) {
+      setValidationError('Kode dan nama kebun wajib diisi.')
+      return
+    }
+    setValidationError('')
+    onSubmit(payload)
+  }
 
   return (
     <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
       <section aria-labelledby="garden-form-title" aria-modal="true" className="modal-card modal-card-narrow" role="dialog">
         <div className="modal-heading">
-          <div><span className="eyebrow">TAMBAH LOKASI</span><h2 id="garden-form-title">Kebun baru</h2></div>
+          <div><span className="eyebrow">{item ? 'PERBARUI LOKASI' : 'TAMBAH LOKASI'}</span><h2 id="garden-form-title">{item ? 'Edit kebun' : 'Kebun baru'}</h2></div>
           <button aria-label="Tutup dialog" className="icon-button" onClick={onClose} type="button"><Icon name="close" /></button>
         </div>
-        <form className="form-stack" onSubmit={(event) => { event.preventDefault(); onSubmit({ kode: form.kode.trim(), nama: form.nama.trim() }) }}>
+        {validationError || error ? <Alert>{validationError || error}</Alert> : null}
+        <form className="form-stack" onSubmit={submit}>
           <label className="field"><span>Kode kebun</span><input autoFocus maxLength="60" onChange={update} name="kode" placeholder="Contoh: KBN-01" required value={form.kode} /></label>
           <label className="field"><span>Nama kebun</span><input maxLength="100" onChange={update} name="nama" placeholder="Contoh: Kebun Belakang" required value={form.nama} /></label>
           <div className="modal-actions">
             <button className="button button-secondary" onClick={onClose} type="button">Batal</button>
-            <button className="button button-primary" disabled={busy} type="submit">{busy ? 'Menyimpan...' : 'Simpan kebun'}</button>
+            <button className="button button-primary" disabled={busy} type="submit">{busy ? 'Menyimpan...' : item ? 'Simpan perubahan' : 'Simpan kebun'}</button>
           </div>
         </form>
       </section>
@@ -532,7 +547,7 @@ function GardenForm({ busy, onClose, onSubmit }) {
   )
 }
 
-function GardenPage({ kebun, loading, error, onRetry, onCreate, busy }) {
+function GardenPage({ kebun, loading, error, onRetry, onCreate, onEdit, busy }) {
   return (
     <>
       <PageHeading
@@ -563,7 +578,10 @@ function GardenPage({ kebun, loading, error, onRetry, onCreate, busy }) {
                   <span className="garden-art-leaf leaf-b">♧</span>
                 </div>
                 <div className="garden-card-copy">
-                  <span className="code-pill">{garden.kode}</span>
+                  <div className="garden-card-heading">
+                    <span className="code-pill">{garden.kode}</span>
+                    <button aria-label={`Edit kebun ${garden.nama}`} className="icon-button" onClick={() => onEdit(garden)} title={`Edit kebun ${garden.nama}`} type="button"><Icon name="edit" /></button>
+                  </div>
                   <h3>{garden.nama}</h3>
                   <p>{garden.createdAt ? `Terdaftar ${new Date(garden.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}` : 'Lokasi penanaman'}</p>
                 </div>
@@ -596,6 +614,7 @@ function App() {
   const [dialog, setDialog] = useState(null)
   const [saving, setSaving] = useState(false)
   const [gardenBusy, setGardenBusy] = useState(false)
+  const [gardenError, setGardenError] = useState('')
 
   const logout = useCallback((message = '') => {
     window.localStorage.removeItem(TOKEN_KEY)
@@ -720,14 +739,19 @@ function App() {
 
   const saveGarden = async (payload) => {
     setGardenBusy(true)
-    setDataError('')
+    setGardenError('')
     try {
-      await request('/kebun', { token, method: 'POST', body: payload })
+      if (dialog.item) {
+        await request(`/kebun/${dialog.item._id}`, { token, method: 'PUT', body: payload })
+      } else {
+        await request('/kebun', { token, method: 'POST', body: payload })
+      }
       setDialog(null)
+      setGardenError('')
       await loadData(page)
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) logout('Sesi berakhir. Silakan masuk kembali.')
-      else setDataError(errorMessage(error))
+      else setGardenError(errorMessage(error))
     } finally {
       setGardenBusy(false)
     }
@@ -776,12 +800,26 @@ function App() {
               setPage={setPage}
             />
           )}
-          {path === '/kebun' && <GardenPage busy={gardenBusy} error={dataError} kebun={kebun} loading={dataLoading} onCreate={() => setDialog({ type: 'garden' })} onRetry={() => loadData(page)} />}
+          {path === '/kebun' && <GardenPage
+            busy={gardenBusy}
+            error={dataError}
+            kebun={kebun}
+            loading={dataLoading}
+            onCreate={() => { setGardenError(''); setDialog({ type: 'garden' }) }}
+            onEdit={(item) => { setGardenError(''); setDialog({ type: 'garden', item }) }}
+            onRetry={() => loadData(page)}
+          />}
           <footer className="app-footer"><span>© {new Date().getFullYear()} KebunKita</span><span>Rawat yang tumbuh, catat yang berharga.</span></footer>
         </div>
       </main>
       {dialog?.type === 'bibit' && <BibitForm busy={saving} item={dialog.item} kebun={kebun} onClose={() => setDialog(null)} onSubmit={saveBibit} />}
-      {dialog?.type === 'garden' && <GardenForm busy={gardenBusy} onClose={() => setDialog(null)} onSubmit={saveGarden} />}
+      {dialog?.type === 'garden' && <GardenForm
+        busy={gardenBusy}
+        error={gardenError}
+        item={dialog.item}
+        onClose={() => { setDialog(null); setGardenError('') }}
+        onSubmit={saveGarden}
+      />}
     </div>
   )
 }
