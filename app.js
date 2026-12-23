@@ -18,7 +18,7 @@ const config = loadConfig();
 // ---------- Middleware global ----------
 app.use(logger);
 app.use(cors({
-  origin: process.env.CORS_ORIGIN,
+  origin: config.corsOrigin,
   methods: ['GET', 'POST', 'PUT', 'DELETE'],
 }));
 app.use(express.json());

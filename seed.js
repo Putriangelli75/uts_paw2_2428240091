@@ -50,6 +50,10 @@ const PENYIRAMAN = [
 
 
 async function main() {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Seeding dinonaktifkan pada NODE_ENV=production karena menghapus seluruh data kebun dan bibit');
+  }
+
   await mongoose.connect(process.env.DB_URI);
 
   await Bibit.deleteMany({});
@@ -86,8 +90,12 @@ async function main() {
   await mongoose.disconnect();
 }
 
-main().catch(async (err) => {
-  console.error(err);
-  await mongoose.disconnect();
-  process.exit(1);
-});
+if (require.main === module) {
+  main().catch(async (err) => {
+    console.error(err);
+    await mongoose.disconnect();
+    process.exit(1);
+  });
+}
+
+module.exports = { main };
