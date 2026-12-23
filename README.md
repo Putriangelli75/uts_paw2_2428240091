@@ -48,14 +48,21 @@ npm install
 
 ### D. Konfigurasi Environment
 Buat file `.env` pada direktori utama project dan sesuaikan konfigurasi MongoDB.
+`CORS_ORIGIN` wajib berisi satu origin frontend yang eksplisit (tanpa path atau
+wildcard); deployment production wajib memakai origin HTTPS. `ADMIN_USER_IDS`
+adalah daftar MongoDB ObjectId user yang diizinkan mengubah data bersama.
+Nilai kosong menonaktifkan seluruh operasi tulis dengan respons konfigurasi
+`503`, bukan membuka akses tulis.
 
 Contoh:
 
 ```env
 PORT=3000
+NODE_ENV=development
 DB_URI=mongodb://127.0.0.1:27017/paw2uts
 JWT_SECRET=isi-dengan-secret-acak-minimal-32-byte
 CORS_ORIGIN=http://localhost:5173
+ADMIN_USER_IDS=
 ```
 
 Gunakan secret acak minimal 32 byte dan jangan commit file `.env`. Contoh untuk
@@ -97,3 +104,30 @@ Pastikan MongoDB sudah berjalan sebelum melakukan pengujian API.
 - `GET /auth/me` membutuhkan header `Authorization: Bearer <token>`.
 - Operasi tulis `/bibit` dan `/kebun` juga membutuhkan header tersebut; endpoint baca tetap publik.
 - Password disimpan sebagai hash scrypt, bukan teks biasa. Token berlaku selama satu jam.
+- Operasi tulis kebun/bibit hanya dapat dilakukan akun yang ObjectId-nya tercantum
+  di `ADMIN_USER_IDS`; Bearer authentication tetap diwajibkan.
+- Endpoint register publik selalu membuat akun biasa. Field `role` dari request
+  tidak memberikan hak admin. Auth register dibatasi 5 percobaan per IP per 15 menit
+  dan login dibatasi 10 percobaan per IP per 15 menit (per instance server).
+
+### Bootstrap admin pertama dan deployment production
+
+1. Deploy backend dengan `CORS_ORIGIN` berisi origin frontend production yang
+   tepat dan HTTPS, `NODE_ENV=production`, serta `ADMIN_USER_IDS` kosong.
+   Selama allowlist kosong, endpoint tulis akan menjawab `503`.
+2. Owner mendaftarkan akun tepercaya melalui `POST /auth/register` dengan
+   `{ "name": "...", "email": "...", "password": "..." }`. Pendaftaran ini
+   **tidak** otomatis memberi hak admin.
+3. Salin `user.id` dari respons register, atau panggil `GET /auth/me` memakai
+   token hasil register dan salin `user.id`. ID harus merupakan ObjectId 24 digit
+   heksadesimal milik user yang sudah ada di database.
+4. Tetapkan `ADMIN_USER_IDS=<user.id>` pada secret/environment backend. Beberapa
+   admin dapat dipisahkan dengan koma. Restart/redeploy backend agar konfigurasi
+   diterapkan. Hapus ID dari konfigurasi untuk mencabut akses; akun harus tetap ada
+   di MongoDB untuk memperoleh akses.
+
+Setelah deployment, panggil `POST /auth/login` untuk memperoleh Bearer token admin
+dan kirim `Authorization: Bearer <token>` pada setiap POST/PUT/DELETE data bersama.
+Batasi akses operasional ke akun tepercaya; jangan memasukkan ID admin berdasarkan
+email atau input publik. `npm run seed` menghapus lalu mengganti seluruh koleksi
+kebun dan bibit dan karena itu ditolak ketika `NODE_ENV=production`.
