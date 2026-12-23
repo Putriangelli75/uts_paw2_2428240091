@@ -4,7 +4,9 @@ import { ApiError, request } from './api.js'
 
 test('request sends Bearer credentials and JSON bodies', async (context) => {
   let fetchOptions
-  context.mock.method(globalThis, 'fetch', async (_url, options) => {
+  let requestUrl
+  context.mock.method(globalThis, 'fetch', async (url, options) => {
+    requestUrl = url
     fetchOptions = options
     return new Response(JSON.stringify({ ok: true }), {
       status: 201,
@@ -19,6 +21,7 @@ test('request sends Bearer credentials and JSON bodies', async (context) => {
   })
 
   assert.deepEqual(result, { ok: true })
+  assert.equal(requestUrl, '/api/bibit')
   assert.equal(fetchOptions.method, 'POST')
   assert.equal(fetchOptions.headers.Authorization, 'Bearer signed-token')
   assert.equal(fetchOptions.headers['Content-Type'], 'application/json')

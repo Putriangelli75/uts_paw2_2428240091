@@ -13,6 +13,10 @@ React/Vite frontend for the Express API in the repository root.
 Vite proxies `/api/*` to `http://localhost:3000/*`, so the frontend does not
 need a separately configured API URL or cross-origin credentials.
 
+For a deployed build, set `VITE_API_BASE_URL` to the backend API URL
+(`https://.../api`, without a trailing slash). The default `/api` remains the
+local-development proxy.
+
 Register or log in to access the dashboard. The JWT is kept in local storage,
 verified with `GET /auth/me` at startup, and sent as a Bearer token on
 protected requests. Use the profile menu to end the session.
