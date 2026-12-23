@@ -131,3 +131,56 @@ dan kirim `Authorization: Bearer <token>` pada setiap POST/PUT/DELETE data bersa
 Batasi akses operasional ke akun tepercaya; jangan memasukkan ID admin berdasarkan
 email atau input publik. `npm run seed` menghapus lalu mengganti seluruh koleksi
 kebun dan bibit dan karena itu ditolak ketika `NODE_ENV=production`.
+
+## Deploy ke Vercel
+
+Gunakan dua Vercel project dari repository ini agar backend Node/Express dan
+frontend Vite dapat dideploy serta dikonfigurasi secara terpisah. Deploy branch
+yang sama untuk keduanya.
+
+### Project backend
+
+- **Root Directory:** repository root (`.`), bukan `frontend`.
+- **Framework Preset:** Other. Biarkan Build Command dan Output Directory kosong;
+  Vercel akan memasang dependency root dan menjalankan function
+  `api/index.js` dan `api/[...path].js`. Endpoint Express tersedia di bawah
+  prefix `/api`.
+- **Environment Variables (Production):**
+  - `DB_URI`: connection string MongoDB Atlas.
+  - `JWT_SECRET`: nilai acak minimal 32 byte; buat secara lokal dengan
+    `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`.
+  - `ADMIN_USER_IDS`: kosong saat bootstrap pertama; isi dengan ObjectId admin
+    setelah akun admin didaftarkan dan backend di-deploy.
+  - `CORS_ORIGIN`: origin frontend production yang persis, misalnya
+    `https://nama-frontend.vercel.app` (tanpa path atau slash di akhir).
+  - `NODE_ENV`: `production`.
+
+### Project frontend
+
+- **Root Directory:** `frontend`.
+- **Framework Preset:** Vite; Build Command `npm run build`; Output Directory
+  `dist`; Install Command `npm install`.
+- **Environment Variable (Production):** `VITE_API_BASE_URL` adalah URL API
+  backend, misalnya `https://nama-backend.vercel.app/api` (tanpa slash di akhir).
+  Setiap perubahan environment variable frontend memerlukan redeploy karena
+  nilainya dimasukkan saat build.
+
+Vite tetap memakai proxy `/api` ke backend lokal saat development; jangan set
+`VITE_API_BASE_URL` secara lokal kecuali ingin menguji backend remote. Setelah
+domain frontend ditetapkan, samakan nilainya persis dengan `CORS_ORIGIN` backend.
+Preview frontend dengan origin berbeda perlu origin tersebut diizinkan backend
+sebelum browser dapat mengakses API.
+
+Di MongoDB Atlas, buat database user khusus aplikasi dengan hak minimum dan
+tambahkan egress IP backend pada **Network Access**. Jika Vercel project memiliki
+static outbound IP, izinkan IP tersebut; tanpa egress IP tetap, Vercel dapat
+menggunakan alamat yang berubah-ubah, sehingga gunakan opsi konektivitas/IP
+outbound stabil yang tersedia untuk paket Vercel sebelum membuka akses jaringan
+lebih luas. Jangan pernah memasukkan kredensial database atau JWT secret ke
+frontend, Git, maupun chat.
+
+Saat bootstrap, deploy backend dengan `ADMIN_USER_IDS` kosong, daftarkan akun
+tepercaya melalui API, lalu tambahkan `user.id` dari respons register ke
+`ADMIN_USER_IDS` dan redeploy backend. Setelah itu deploy frontend dengan
+`VITE_API_BASE_URL` production. Verifikasi endpoint
+`GET https://nama-backend.vercel.app/api/` dan login frontend.
